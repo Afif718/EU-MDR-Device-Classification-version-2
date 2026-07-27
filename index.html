@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EU MDR 2017/745 Annex VIII Classifier</title>
+    <style>
+        :root {
+            --primary: #0f4c81; 
+            --bg: #f4f7f6;
+            --border: #ced4da;
+            --text: #2b2d42;
+            --success: #2a9d8f;
+            --danger: #e63946;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 2rem;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .card {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            margin-bottom: 2rem;
+        }
+        h1 { color: var(--primary); margin-top: 0; }
+        h2 { color: #343a40; font-size: 1.25rem; border-bottom: 2px solid var(--border); padding-bottom: 0.5rem; }
+        .module {
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            border-radius: 6px;
+            margin-bottom: 1.5rem;
+            background-color: #ffffff;
+        }
+        .question-group { margin-bottom: 1rem; }
+        label {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        input[type="checkbox"], input[type="radio"] { 
+            width: 1.2rem; 
+            height: 1.2rem; 
+            margin-top: 0.2rem;
+            cursor: pointer; 
+        }
+        .sub-questions {
+            margin-left: 2rem;
+            padding: 1rem;
+            background-color: #f8f9fa;
+            border-left: 3px solid var(--primary);
+            border-radius: 0 4px 4px 0;
+            margin-top: 0.5rem;
+            display: none; 
+        }
+        .rule-badge {
+            background: #e9ecef;
+            color: #495057;
+            font-size: 0.75rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: auto;
+        }
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 0.5rem;
+            width: 100%;
+        }
+        .btn:hover { opacity: 0.9; }
+        
+        #result-container { display: none; }
+        .alert {
+            padding: 1.25rem;
+            border-radius: 6px;
+            margin-top: 1rem;
+            font-size: 1.1rem;
+        }
+        .alert-class { background-color: #e2e3e5; border-left: 5px solid var(--primary); }
+        .class-badge { font-weight: bold; font-size: 1.3rem; color: var(--primary); }
+        
+        ul#rule-log { list-style-type: none; padding-left: 0; }
+        ul#rule-log li {
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .applied { color: var(--danger); font-weight: bold; }
+        .overridden { color: #6c757d; text-decoration: line-through; opacity: 0.7; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>EU MDR Annex VIII Rules Engine</h1>
+        <p>This engine strictly evaluates the 22 rules of MDR 2017/745. Select the characteristics of the medical device below. The engine will evaluate all rules simultaneously and apply the strictest rule to determine the final classification (per Rule 3.5).</p>
+    </div>
+
+    <form id="classifier-form" class="card">
+        
+        <!-- Module 1: Special Rules -->
+        <div class="module">
+            <h2>Module 1: Special Characteristics (Rules 14-22)</h2>
+            <div class="question-group"><label><input type="checkbox" id="r14"> Incorporates a medicinal substance <span class="rule-badge">Rule 14</span></label></div>
+            <div class="question-group"><label><input type="checkbox" id="r15"> Used for contraception or STI prevention <span class="rule-badge">Rule 15</span></label></div>
+            <div class="question-group"><label><input type="checkbox" id="r16"> Used specifically for disinfecting, cleaning, or sterilizing medical devices <span class="rule-badge">Rule 16</span></label></div>
+            <div class="question-group"><label><input type="checkbox" id="r17"> Used for recording X-ray diagnostic images <span class="rule-badge">Rule 17</span></label></div>
+            <div class="question-group"><label><input type="checkbox" id="r18"> Manufactured using non-viable animal/human tissues or cells <span class="rule-badge">Rule 18</span></label></div>
+            <div class="question-group"><label><input type="checkbox" id="r19"> Incorporates or consists of nanomaterials <span class="rule-badge">Rule 19</span></label></div>
+            <div class="question-group"><label><input type="checkbox" id="r21"> Composed of substances introduced into the human body (e.g., ingested, absorbed) <span class="rule-badge">Rule 21</span></label></div>
+            <div class="question-group"><label><input type="checkbox" id="r22"> Active therapeutic device with integrated diagnostic function for patient management (Closed-loop system) <span class="rule-badge">Rule 22</span></label></div>
+        </div>
+
+        <!-- Module 2: Active & Software -->
+        <div class="module">
+            <h2>Module 2: Active Devices & Software (Rules 9-13)</h2>
+            <div class="question-group">
+                <label><input type="checkbox" id="is_active" onchange="toggleGroup('active-subs', this.checked)"> Is this an active medical device (requires energy)?</label>
+                
+                <div id="active-subs" class="sub-questions">
+                    <div class="question-group"><label><input type="checkbox" id="r9"> Administers/exchanges therapeutic energy <span class="rule-badge">Rule 9</span></label></div>
+                    <div class="question-group"><label><input type="checkbox" id="r10"> Active diagnostic device (illuminating, imaging, vital monitoring) <span class="rule-badge">Rule 10</span></label></div>
+                    <div class="question-group"><label><input type="checkbox" id="r12"> Administers/removes medicines or body liquids <span class="rule-badge">Rule 12</span></label></div>
+                    
+                    <hr style="border:0; border-top:1px solid var(--border); margin:1rem 0;">
+                    
+                    <div class="question-group">
+                        <label><input type="checkbox" id="is_software" onchange="toggleGroup('software-subs', this.checked)"> Is this Software as a Medical Device (SaMD)? <span class="rule-badge">Rule 11</span></label>
+                        <div id="software-subs" class="sub-questions">
+                            <label><input type="radio" name="samd_risk" value="death"> Decisions could cause death or irreversible deterioration</label><br>
+                            <label><input type="radio" name="samd_risk" value="serious"> Decisions could cause serious deterioration or surgical intervention</label><br>
+                            <label><input type="radio" name="samd_risk" value="diagnostic"> Intended to provide information for diagnostic/therapeutic purposes</label><br>
+                            <label><input type="radio" name="samd_risk" value="other" checked> Other medical software (Default)</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Module 3: Invasive Devices -->
+        <div class="module">
+            <h2>Module 3: Invasive Devices (Rules 5-8)</h2>
+            <div class="question-group">
+                <label><input type="checkbox" id="is_invasive" onchange="toggleGroup('invasive-subs', this.checked)"> Does the device penetrate the body (orifice or surgically)?</label>
+                
+                <div id="invasive-subs" class="sub-questions">
+                    <strong>Type of Invasiveness:</strong><br>
+                    <label><input type="radio" name="inv_type" value="orifice" checked> Body Orifice <span class="rule-badge">Rule 5</span></label><br>
+                    <label><input type="radio" name="inv_type" value="surgical"> Surgically Invasive / Implantable <span class="rule-badge">Rules 6-8</span></label>
+                    <br><br>
+                    <strong>Duration of Use:</strong><br>
+                    <label><input type="radio" name="inv_duration" value="transient" checked> Transient (&lt; 60 mins)</label><br>
+                    <label><input type="radio" name="inv_duration" value="short"> Short-term (Continuous use for &gt; 60 mins but &lt; 30 days)</label><br>
+                    <label><input type="radio" name="inv_duration" value="long"> Long-term (&gt; 30 days)</label>
+                    <br><br>
+                    <strong>High-Risk Anatomy:</strong><br>
+                    <label><input type="checkbox" id="cns_heart"> Contacts Central Nervous System (CNS) or Central Circulatory System</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Module 4: Non-Invasive -->
+        <div class="module">
+            <h2>Module 4: Non-Invasive Devices (Rules 1-4)</h2>
+            <div class="question-group"><label><input type="checkbox" id="r2"> Channels or stores blood, body liquids, cells, or gases <span class="rule-badge">Rule 2</span></label></div>
+            <div class="question-group"><label><input type="checkbox" id="r3"> Modifies biological/chemical composition of human tissues/blood <span class="rule-badge">Rule 3</span></label></div>
+            <div class="question-group"><label><input type="checkbox" id="r4"> Comes into contact with injured skin or mucous membrane <span class="rule-badge">Rule 4</span></label></div>
+        </div>
+
+        <button type="button" class="btn" onclick="evaluateDevice()">Evaluate Classification</button>
+    </form>
+
+    <div id="result-container" class="card">
+        <h2>Classification Result</h2>
+        <div id="final-class" class="alert alert-class"></div>
+        <h3>Applied Rules Engine Log:</h3>
+        <ul id="rule-log"></ul>
+    </div>
+
+    <script>
+        // --- CORE HIERARCHY ---
+        const riskWeights = { "Class I": 1, "Class IIa": 2, "Class IIb": 3, "Class III": 4 };
+
+        function toggleGroup(id, isChecked) {
+            document.getElementById(id).style.display = isChecked ? 'block' : 'none';
+        }
+
+        // --- EVALUATION ENGINES ---
+        function evalModule1(profile) {
+            let hits = [];
+            if (profile.r14) hits.push({ class: "Class III", rationale: "Rule 14: Incorporates medicinal substance" });
+            if (profile.r15) hits.push({ class: "Class IIb", rationale: "Rule 15: Contraception / STI prevention" });
+            if (profile.r16) hits.push({ class: "Class IIa", rationale: "Rule 16: Disinfecting/cleaning medical devices" });
+            if (profile.r17) hits.push({ class: "Class IIa", rationale: "Rule 17: Recording X-ray diagnostic images" });
+            if (profile.r18) hits.push({ class: "Class III", rationale: "Rule 18: Utilizes animal/human tissues" });
+            if (profile.r19) hits.push({ class: "Class III", rationale: "Rule 19: Incorporates nanomaterials (High/Med potential)" });
+            if (profile.r21) hits.push({ class: "Class III", rationale: "Rule 21: Systemically absorbed substance introduced to body" });
+            if (profile.r22) hits.push({ class: "Class III", rationale: "Rule 22: Closed-loop active therapeutic/diagnostic system" });
+            return hits;
+        }
+
+        function evalModule2(profile) {
+            let hits = [];
+            if (!profile.is_active) return hits;
+
+            if (profile.r9) hits.push({ class: "Class IIa", rationale: "Rule 9: Active therapeutic energy administration" });
+            if (profile.r10) hits.push({ class: "Class IIa", rationale: "Rule 10: Active diagnostic / monitoring" });
+            if (profile.r12) hits.push({ class: "Class IIa", rationale: "Rule 12: Active administration/removal of liquids" });
+
+            if (profile.is_software) {
+                const sw = profile.samd_risk;
+                if (sw === 'death') hits.push({ class: "Class III", rationale: "Rule 11: SaMD - Death or irreversible deterioration risk" });
+                else if (sw === 'serious') hits.push({ class: "Class IIb", rationale: "Rule 11: SaMD - Serious deterioration risk" });
+                else if (sw === 'diagnostic') hits.push({ class: "Class IIa", rationale: "Rule 11: SaMD - Diagnostic/Therapeutic decision support" });
+                else hits.push({ class: "Class I", rationale: "Rule 11: SaMD - General medical software" });
+            } else {
+                if (hits.length === 0) hits.push({ class: "Class I", rationale: "Rule 13: Active device default" });
+            }
+            return hits;
+        }
+
+        function evalModule3(profile) {
+            let hits = [];
+            if (!profile.is_invasive) return hits;
+
+            const t = profile.inv_type;
+            const d = profile.inv_duration;
+            const highRisk = profile.cns_heart;
+
+            if (t === 'orifice') { 
+                // Rule 5
+                if (d === 'transient') hits.push({ class: "Class I", rationale: "Rule 5: Body orifice, transient use (< 60m)" });
+                else if (d === 'short') hits.push({ class: "Class IIa", rationale: "Rule 5: Body orifice, short-term use (1hr to 30 days)" });
+                else hits.push({ class: "Class IIb", rationale: "Rule 5: Body orifice, long-term use (> 30 days)" });
+            } else { 
+                // Surgically invasive
+                if (d === 'transient') {
+                    hits.push({ class: highRisk ? "Class III" : "Class IIa", rationale: "Rule 6: Surgically invasive, transient" });
+                } else if (d === 'short') {
+                    hits.push({ class: highRisk ? "Class III" : "Class IIa", rationale: "Rule 7: Surgically invasive, short-term" });
+                } else {
+                    hits.push({ class: highRisk ? "Class III" : "Class IIb", rationale: "Rule 8: Surgically invasive/implantable, long-term" });
+                }
+            }
+            return hits;
+        }
+
+        function evalModule4(profile) {
+            let hits = [];
+            if (profile.r2) hits.push({ class: "Class IIa", rationale: "Rule 2: Channeling/storing blood/liquids" });
+            if (profile.r3) hits.push({ class: "Class IIb", rationale: "Rule 3: Modifying biological/chemical composition" });
+            if (profile.r4) hits.push({ class: "Class IIa", rationale: "Rule 4: Injured skin/mucous contact" });
+            
+            if (!profile.is_active && !profile.is_invasive && hits.length === 0) {
+                hits.push({ class: "Class I", rationale: "Rule 1: Non-invasive default" });
+            }
+            return hits;
+        }
+
+        // --- MAIN EVALUATION LOGIC ---
+        function evaluateDevice() {
+            const profile = {
+                r14: document.getElementById('r14').checked,
+                r15: document.getElementById('r15').checked,
+                r16: document.getElementById('r16').checked,
+                r17: document.getElementById('r17').checked,
+                r18: document.getElementById('r18').checked,
+                r19: document.getElementById('r19').checked,
+                r21: document.getElementById('r21').checked,
+                r22: document.getElementById('r22').checked,
+                
+                is_active: document.getElementById('is_active').checked,
+                r9: document.getElementById('r9').checked,
+                r10: document.getElementById('r10').checked,
+                r12: document.getElementById('r12').checked,
+                is_software: document.getElementById('is_software').checked,
+                samd_risk: document.querySelector('input[name="samd_risk"]:checked')?.value,
+                
+                is_invasive: document.getElementById('is_invasive').checked,
+                inv_type: document.querySelector('input[name="inv_type"]:checked')?.value,
+                inv_duration: document.querySelector('input[name="inv_duration"]:checked')?.value,
+                cns_heart: document.getElementById('cns_heart').checked,
+
+                r2: document.getElementById('r2').checked,
+                r3: document.getElementById('r3').checked,
+                r4: document.getElementById('r4').checked
+            };
+
+            let triggeredRules = [
+                ...evalModule1(profile),
+                ...evalModule2(profile),
+                ...evalModule3(profile),
+                ...evalModule4(profile)
+            ];
+
+            if (triggeredRules.length === 0) {
+                triggeredRules.push({ class: "Class I", rationale: "Rule 1: Default classification (No specific rules triggered)" });
+            }
+
+            // Highest Risk Wins Principle
+            triggeredRules.sort((a, b) => riskWeights[b.class] - riskWeights[a.class]);
+            
+            displayResults(triggeredRules);
+        }
+
+        function displayResults(triggeredRules) {
+            const container = document.getElementById('result-container');
+            const finalClassDiv = document.getElementById('final-class');
+            const logUl = document.getElementById('rule-log');
+            
+            container.style.display = 'block';
+            logUl.innerHTML = '';
+
+            const strictest = triggeredRules[0];
+            finalClassDiv.innerHTML = `Classification: <span class="class-badge">${strictest.class}</span><br><small>Evaluated strictly under Annex VIII, Chapter II, 3.5</small>`;
+
+            triggeredRules.forEach((rule, index) => {
+                let li = document.createElement('li');
+                const isApplied = index === 0;
+                li.innerHTML = `<strong>${rule.class}</strong> - ${rule.rationale} 
+                    <span class="${isApplied ? 'applied' : 'overridden'}">
+                        ${isApplied ? '(Applied)' : '(Overridden)'}
+                    </span>`;
+                logUl.appendChild(li);
+            });
+            
+            container.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
