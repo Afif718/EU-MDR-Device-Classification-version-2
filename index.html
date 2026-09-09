@@ -1,344 +1,541 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EU MDR 2017/745 Annex VIII Classifier</title>
-    <style>
-        :root {
-            --primary: #0f4c81; 
-            --bg: #f4f7f6;
-            --border: #ced4da;
-            --text: #2b2d42;
-            --success: #2a9d8f;
-            --danger: #e63946;
-        }
-        body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            line-height: 1.6;
-            padding: 2rem;
-            max-width: 900px;
-            margin: 0 auto;
-        }
-        .card {
-            background: white;
-            padding: 2rem;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-            margin-bottom: 2rem;
-        }
-        h1 { color: var(--primary); margin-top: 0; }
-        h2 { color: #343a40; font-size: 1.25rem; border-bottom: 2px solid var(--border); padding-bottom: 0.5rem; }
-        .module {
-            border: 1px solid var(--border);
-            padding: 1.5rem;
-            border-radius: 6px;
-            margin-bottom: 1.5rem;
-            background-color: #ffffff;
-        }
-        .question-group { margin-bottom: 1rem; }
-        label {
-            display: flex;
-            align-items: flex-start;
-            gap: 0.75rem;
-            font-weight: 500;
-            cursor: pointer;
-        }
-        input[type="checkbox"], input[type="radio"] { 
-            width: 1.2rem; 
-            height: 1.2rem; 
-            margin-top: 0.2rem;
-            cursor: pointer; 
-        }
-        .sub-questions {
-            margin-left: 2rem;
-            padding: 1rem;
-            background-color: #f8f9fa;
-            border-left: 3px solid var(--primary);
-            border-radius: 0 4px 4px 0;
-            margin-top: 0.5rem;
-            display: none; 
-        }
-        .rule-badge {
-            background: #e9ecef;
-            color: #495057;
-            font-size: 0.75rem;
-            padding: 2px 6px;
-            border-radius: 4px;
-            margin-left: auto;
-        }
-        .btn {
-            background-color: var(--primary);
-            color: white;
-            border: none;
-            padding: 0.75rem 1.5rem;
-            border-radius: 4px;
-            font-size: 1rem;
-            font-weight: bold;
-            cursor: pointer;
-            margin-bottom: 0.5rem;
-            width: 100%;
-        }
-        .btn:hover { opacity: 0.9; }
-        
-        #result-container { display: none; }
-        .alert {
-            padding: 1.25rem;
-            border-radius: 6px;
-            margin-top: 1rem;
-            font-size: 1.1rem;
-        }
-        .alert-class { background-color: #e2e3e5; border-left: 5px solid var(--primary); }
-        .class-badge { font-weight: bold; font-size: 1.3rem; color: var(--primary); }
-        
-        ul#rule-log { list-style-type: none; padding-left: 0; }
-        ul#rule-log li {
-            padding: 0.75rem;
-            border-bottom: 1px solid var(--border);
-        }
-        .applied { color: var(--danger); font-weight: bold; }
-        .overridden { color: #6c757d; text-decoration: line-through; opacity: 0.7; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EU Regulatory Classification Engine - Precision Build</title>
+  <style>
+    :root {
+      --primary: #0f172a; --primary-hover: #1e293b; --accent: #0ea5e9;
+      --bg: #f8fafc; --card-bg: #ffffff; --border: #cbd5e1;
+      --text: #0f172a; --text-muted: #64748b;
+      --class-1: #10b981; --class-2a: #f59e0b; --class-2b: #f97316; --class-3: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); line-height: 1.5; padding: 2rem 1rem; }
+    .container { max-width: 1300px; margin: 0 auto; display: grid; grid-template-columns: 1fr; gap: 2rem; }
+    @media (min-width: 1024px) { .container { grid-template-columns: 2fr 1fr; align-items: start; } }
+    
+    header h1 { font-size: 1.75rem; letter-spacing: -0.02em; }
+    header p { color: var(--text-muted); font-size: 0.95rem; }
+    
+    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .card-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 1.25rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+    
+    .form-group { margin-bottom: 1.25rem; }
+    label.field-label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--primary); }
+    
+    select { width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; background: #fff; cursor: pointer; }
+    select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    
+    .toggle-box { border: 1px solid var(--border); border-radius: 6px; padding: 1rem; margin-bottom: 1rem; background: #f1f5f9; }
+    .checkbox-group { display: flex; flex-direction: column; gap: 0.6rem; }
+    .checkbox-label, .radio-label { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.88rem; cursor: pointer; line-height: 1.4; }
+    .checkbox-label input, .radio-label input { margin-top: 0.15rem; width: 1.05rem; height: 1.05rem; accent-color: var(--accent); }
+    
+    .hidden { display: none !important; }
+    .sidebar { position: sticky; top: 1.5rem; }
+    
+    #empty_state { text-align: center; padding: 3rem 1rem; color: var(--text-muted); border: 2px dashed var(--border); border-radius: 8px; }
+    #result_state { text-align: center; }
+    .result-badge { font-size: 2.25rem; font-weight: 800; margin: 1rem 0; display: inline-block; padding: 0.5rem 1.5rem; border-radius: 6px; color: #fff; }
+    .class-I, .class-A { background: var(--class-1); }
+    .class-IIa, .class-B { background: var(--class-2a); }
+    .class-IIb, .class-C { background: var(--class-2b); }
+    .class-III, .class-D { background: var(--class-3); }
+    
+    .audit-trail { max-height: 500px; overflow-y: auto; text-align: left; margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    .audit-item { padding: 0.75rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem; background: var(--card-bg); }
+    .audit-item.winner { border-left: 4px solid var(--accent); background: #f0f9ff; }
+    .audit-rule-title { font-weight: 600; display: flex; justify-content: space-between; margin-bottom: 0.25rem; }
+    
+    .nb-alert { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; padding: 1rem; border-radius: 6px; font-size: 0.85rem; margin-top: 1rem; text-align: left; }
+    
+    .btn { background: var(--primary); color: white; border: none; padding: 1rem 1.5rem; border-radius: 6px; font-size: 1rem; font-weight: 600; cursor: pointer; width: 100%; transition: background 0.2s; }
+    .btn:hover { background: var(--primary-hover); }
+  </style>
 </head>
 <body>
 
+<div class="container">
+  <main>
+    <header>
+      <h1>EU Classification Engine</h1>
+      <p>Simultaneous rule evaluation engine based strictly on MDCG 2021-24 Rev.1.</p>
+    </header>
+
     <div class="card">
-        <h1>EU MDR Annex VIII Rules Engine</h1>
-        <p>This engine strictly evaluates the 22 rules of MDR 2017/745. Select the characteristics of the medical device below. The engine will evaluate all rules simultaneously and apply the strictest rule to determine the final classification (per Rule 3.5).</p>
+      <h2 class="card-title">1. Regulatory Framework</h2>
+      <div class="checkbox-group">
+        <label class="radio-label">
+          <input type="radio" name="framework" value="mdr" checked onchange="toggleFramework()" />
+          Medical Device (MDR 2017/745)
+        </label>
+        <label class="radio-label">
+          <input type="radio" name="framework" value="ivdr" onchange="toggleFramework()" />
+          In Vitro Diagnostic (IVDR 2017/746)
+        </label>
+      </div>
     </div>
 
-    <form id="classifier-form" class="card">
+    <!-- MDR ENGINE -->
+    <div id="mdr-engine">
+      <div class="card">
+        <h2 class="card-title">2. Physical Contact & Duration</h2>
+        <div class="form-group">
+          <label class="field-label">Duration of Continuous Use</label>
+          <select id="mdr_duration">
+            <option value="transient">Transient (< 60 minutes)</option>
+            <option value="short_term">Short-term (60 mins to 30 days)</option>
+            <option value="long_term">Long-term (> 30 days)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label">Invasiveness Type</label>
+          <select id="mdr_invasiveness" onchange="renderContextualFields()">
+            <option value="non_invasive">Non-invasive (Skin contact / indirect)</option>
+            <option value="orifice">Invasive via body orifice/stoma</option>
+            <option value="surgically">Surgically invasive</option>
+            <option value="implantable">Implantable</option>
+          </select>
+        </div>
+
+        <!-- Dynamic Physical Contexts -->
+        <div id="ctx_non_invasive" class="toggle-box">
+          <label class="field-label">Non-Invasive Specifics (Rules 1-4)</label>
+          <div class="checkbox-group">
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r2_active" /> Channels/stores liquids/gases AND connects to Class IIa+ active device</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r2_blood" /> Specifically a blood bag</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r3_mod" /> Modifies biological/chemical composition of blood/fluids (non-filtration)</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r3_ivf" /> Direct contact with human embryos/cells in vitro</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r4_secondary" /> Contacts breached dermis that heals ONLY by secondary intent</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r4_microenv" /> Principally manages wound micro-environment</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r4_barrier" /> Acts purely as a barrier, compression, or exudate absorber on injured skin</label>
+          </div>
+        </div>
+
+        <div id="ctx_orifice" class="toggle-box hidden">
+          <label class="field-label">Orifice Specifics (Rule 5)</label>
+          <div class="checkbox-group">
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r5_active" /> Connected to a Class IIa+ active device</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r5_cavity" /> Used strictly in oral cavity (to pharynx), ear (to eardrum), or nasal cavity</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r5_absorbed" /> Liable to be absorbed by mucous membrane</label>
+          </div>
+        </div>
+
+        <div id="ctx_surgical" class="toggle-box hidden">
+          <label class="field-label">Surgical & Implant Targets (Rules 6-8)</label>
+          <div class="checkbox-group">
+            <label class="checkbox-label"><input type="checkbox" id="mdr_surg_cns" /> Direct contact with heart, central circulatory system, or CNS</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_surg_bio" /> Has biological effect or is wholly/mainly absorbed</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_surg_chem" /> Undergoes chemical change in the body</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_surg_teeth" /> Device is placed strictly in the teeth (Exceptions apply)</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_surg_admin" /> Administers medicines (potentially hazardous manner)</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_surg_ionizing" /> Supplies ionizing radiation</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r6_reusable" /> Reusable surgical instrument (scalpel, drill, saw)</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r8_special" /> Breast implant, surgical mesh, total/partial joint replacement, or spinal disc</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r8_special_exempt" /> Is merely an ancillary screw, wedge, plate, or instrument for a joint/spinal implant</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r8_aimd" /> Active implantable device or its accessory</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">3. Active Power & Software</h2>
+        <div class="checkbox-group" style="margin-bottom: 1rem;">
+          <label class="checkbox-label" style="font-weight: 600;">
+            <input type="checkbox" id="mdr_is_active" onchange="renderContextualFields()" />
+            Product is an Active Device or Medical Device Software (SaMD)
+          </label>
+        </div>
+
+        <div id="ctx_active" class="toggle-box hidden">
+          <div class="checkbox-group">
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r22_loop" /> Closed-loop system or automated AED determining patient management</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r9_exchange" /> Administers/exchanges therapeutic energy (non-hazardous)</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r9_hazard" /> Administers therapeutic energy in a potentially hazardous manner</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r10_vital" /> Diagnostic monitor of vital parameters (immediate danger)</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r10_diag" /> Active diagnosis/monitoring of physiological processes (no immediate danger)</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r10_ionizing" /> Emits ionizing radiation for diagnostic/therapeutic radiology</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r10_light" /> Solely intended to illuminate the patient's body in the visible spectrum</label>
+            
+            <!-- Software Rules -->
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r11_death" /> SaMD decisions may cause death or irreversible deterioration</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r11_serious" /> SaMD decisions may cause serious deterioration or surgical intervention</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r11_diag" /> SaMD providing info for standard diagnostic/therapeutic decisions</label>
+            
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r12_admin" /> Actively administers/removes medicines or substances</label>
+            <label class="checkbox-label"><input type="checkbox" id="mdr_r12_hazard" /> Active administration/removal is potentially hazardous</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">4. Special Rules</h2>
+        <div class="checkbox-group">
+          <label class="checkbox-label"><input type="checkbox" id="mdr_r14_med" /> Incorporates an integral medicinal substance with ancillary action</label>
+          <label class="checkbox-label"><input type="checkbox" id="mdr_r15_contra" /> Used for contraception or STD prevention</label>
+          <label class="checkbox-label"><input type="checkbox" id="mdr_r16_disinfect" /> Specifically used to disinfect/sterilize other medical devices</label>
+          <label class="checkbox-label"><input type="checkbox" id="mdr_r16_lenses" /> Disinfects/cleans contact lenses OR acts as end-point processing for invasive devices</label>
+          <label class="checkbox-label"><input type="checkbox" id="mdr_r17_xray" /> Specifically intended to record X-ray diagnostic images</label>
+          <label class="checkbox-label"><input type="checkbox" id="mdr_r18_tissue" /> Utilizes non-viable human/animal tissues or cells</label>
+          <label class="checkbox-label"><input type="checkbox" id="mdr_r18_intact" /> (If Tissue): Device intended to contact intact skin ONLY</label>
+          <label class="checkbox-label"><input type="checkbox" id="mdr_r19_nano" /> Incorporates or consists of nanomaterial</label>
+          <label class="checkbox-label"><input type="checkbox" id="mdr_r20_inhal" /> Invasive (non-surgical) to administer medicines via inhalation</label>
+          <label class="checkbox-label"><input type="checkbox" id="mdr_r20_life" /> (If Inhalation): Has essential impact on efficacy or treats life-threatening conditions</label>
+          <label class="checkbox-label"><input type="checkbox" id="mdr_r21_substance" /> Composed of substances absorbed or locally dispersed in the body</label>
+        </div>
         
-        <!-- Module 1: Special Rules -->
-        <div class="module">
-            <h2>Module 1: Special Characteristics (Rules 14-22)</h2>
-            <div class="question-group"><label><input type="checkbox" id="r14"> Incorporates a medicinal substance <span class="rule-badge">Rule 14</span></label></div>
-            <div class="question-group"><label><input type="checkbox" id="r15"> Used for contraception or STI prevention <span class="rule-badge">Rule 15</span></label></div>
-            <div class="question-group"><label><input type="checkbox" id="r16"> Used specifically for disinfecting, cleaning, or sterilizing medical devices <span class="rule-badge">Rule 16</span></label></div>
-            <div class="question-group"><label><input type="checkbox" id="r17"> Used for recording X-ray diagnostic images <span class="rule-badge">Rule 17</span></label></div>
-            <div class="question-group"><label><input type="checkbox" id="r18"> Manufactured using non-viable animal/human tissues or cells <span class="rule-badge">Rule 18</span></label></div>
-            <div class="question-group"><label><input type="checkbox" id="r19"> Incorporates or consists of nanomaterials <span class="rule-badge">Rule 19</span></label></div>
-            <div class="question-group"><label><input type="checkbox" id="r21"> Composed of substances introduced into the human body (e.g., ingested, absorbed) <span class="rule-badge">Rule 21</span></label></div>
-            <div class="question-group"><label><input type="checkbox" id="r22"> Active therapeutic device with integrated diagnostic function for patient management (Closed-loop system) <span class="rule-badge">Rule 22</span></label></div>
+        <div id="ctx_nano" class="form-group hidden" style="margin-top:1rem;">
+          <label class="field-label">Nanomaterial Internal Exposure Potential</label>
+          <select id="mdr_nano_exposure">
+            <option value="negligible">Negligible potential</option>
+            <option value="low">Low potential</option>
+            <option value="high">High or Medium potential</option>
+          </select>
         </div>
 
-        <!-- Module 2: Active & Software -->
-        <div class="module">
-            <h2>Module 2: Active Devices & Software (Rules 9-13)</h2>
-            <div class="question-group">
-                <label><input type="checkbox" id="is_active" onchange="toggleGroup('active-subs', this.checked)"> Is this an active medical device (requires energy)?</label>
-                
-                <div id="active-subs" class="sub-questions">
-                    <div class="question-group"><label><input type="checkbox" id="r9"> Administers/exchanges therapeutic energy <span class="rule-badge">Rule 9</span></label></div>
-                    <div class="question-group"><label><input type="checkbox" id="r10"> Active diagnostic device (illuminating, imaging, vital monitoring) <span class="rule-badge">Rule 10</span></label></div>
-                    <div class="question-group"><label><input type="checkbox" id="r12"> Administers/removes medicines or body liquids <span class="rule-badge">Rule 12</span></label></div>
-                    
-                    <hr style="border:0; border-top:1px solid var(--border); margin:1rem 0;">
-                    
-                    <div class="question-group">
-                        <label><input type="checkbox" id="is_software" onchange="toggleGroup('software-subs', this.checked)"> Is this Software as a Medical Device (SaMD)? <span class="rule-badge">Rule 11</span></label>
-                        <div id="software-subs" class="sub-questions">
-                            <label><input type="radio" name="samd_risk" value="death"> Decisions could cause death or irreversible deterioration</label><br>
-                            <label><input type="radio" name="samd_risk" value="serious"> Decisions could cause serious deterioration or surgical intervention</label><br>
-                            <label><input type="radio" name="samd_risk" value="diagnostic"> Intended to provide information for diagnostic/therapeutic purposes</label><br>
-                            <label><input type="radio" name="samd_risk" value="other" checked> Other medical software (Default)</label>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div id="ctx_substance" class="form-group hidden" style="margin-top:1rem;">
+          <label class="field-label">Substance Absorption Site</label>
+          <select id="mdr_substance_site">
+            <option value="other">General local dispersion</option>
+            <option value="cavity">Applied to skin or oral/nasal cavity up to pharynx (local action)</option>
+            <option value="systemic">Systemically absorbed (or achieves purpose in GI tract)</option>
+          </select>
         </div>
-
-        <!-- Module 3: Invasive Devices -->
-        <div class="module">
-            <h2>Module 3: Invasive Devices (Rules 5-8)</h2>
-            <div class="question-group">
-                <label><input type="checkbox" id="is_invasive" onchange="toggleGroup('invasive-subs', this.checked)"> Does the device penetrate the body (orifice or surgically)?</label>
-                
-                <div id="invasive-subs" class="sub-questions">
-                    <strong>Type of Invasiveness:</strong><br>
-                    <label><input type="radio" name="inv_type" value="orifice" checked> Body Orifice <span class="rule-badge">Rule 5</span></label><br>
-                    <label><input type="radio" name="inv_type" value="surgical"> Surgically Invasive / Implantable <span class="rule-badge">Rules 6-8</span></label>
-                    <br><br>
-                    <strong>Duration of Use:</strong><br>
-                    <label><input type="radio" name="inv_duration" value="transient" checked> Transient (&lt; 60 mins)</label><br>
-                    <label><input type="radio" name="inv_duration" value="short"> Short-term (Continuous use for &gt; 60 mins but &lt; 30 days)</label><br>
-                    <label><input type="radio" name="inv_duration" value="long"> Long-term (&gt; 30 days)</label>
-                    <br><br>
-                    <strong>High-Risk Anatomy:</strong><br>
-                    <label><input type="checkbox" id="cns_heart"> Contacts Central Nervous System (CNS) or Central Circulatory System</label>
-                </div>
-            </div>
-        </div>
-
-        <!-- Module 4: Non-Invasive -->
-        <div class="module">
-            <h2>Module 4: Non-Invasive Devices (Rules 1-4)</h2>
-            <div class="question-group"><label><input type="checkbox" id="r2"> Channels or stores blood, body liquids, cells, or gases <span class="rule-badge">Rule 2</span></label></div>
-            <div class="question-group"><label><input type="checkbox" id="r3"> Modifies biological/chemical composition of human tissues/blood <span class="rule-badge">Rule 3</span></label></div>
-            <div class="question-group"><label><input type="checkbox" id="r4"> Comes into contact with injured skin or mucous membrane <span class="rule-badge">Rule 4</span></label></div>
-        </div>
-
-        <button type="button" class="btn" onclick="evaluateDevice()">Evaluate Classification</button>
-    </form>
-
-    <div id="result-container" class="card">
-        <h2>Classification Result</h2>
-        <div id="final-class" class="alert alert-class"></div>
-        <h3>Applied Rules Engine Log:</h3>
-        <ul id="rule-log"></ul>
+      </div>
     </div>
 
-    <script>
-        // --- CORE HIERARCHY ---
-        const riskWeights = { "Class I": 1, "Class IIa": 2, "Class IIb": 3, "Class III": 4 };
+    <!-- IVDR ENGINE -->
+    <div id="ivdr-engine" class="hidden">
+      <div class="card">
+        <h2 class="card-title">2. IVD Intended Purpose</h2>
+        <div class="form-group">
+          <select id="ivdr_target">
+            <option value="default_b">General IVD (No critical markers)</option>
+            <option value="r1_transfusion">Screening blood/tissue for transfusion or life-threatening transmissible agents (HIV, Ebola)</option>
+            <option value="r2_bloodgroup">Blood grouping (ABO, Rh, Kell, Kidd, Duffy)</option>
+            <option value="r3_highrisk">Infectious diseases, cancer staging, prenatal screening, companion diagnostics</option>
+            <option value="r5_labware">General lab ware, buffer, wash solution</option>
+            <option value="r6_instrument">IVD Instruments or specimen receptacles</option>
+            <option value="r7_control">Controls without assigned values</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label class="checkbox-label"><input type="checkbox" id="ivdr_r4_selftest" onchange="renderContextualFields()" /> Intended for self-testing by a layperson</label>
+        </div>
+        <div id="ctx_ivd_exempt" class="toggle-box hidden">
+          <label class="checkbox-label"><input type="checkbox" id="ivdr_r4_exempt" /> Self-test is strictly for pregnancy, fertility, cholesterol, glucose, or urine</label>
+        </div>
+      </div>
+    </div>
 
-        function toggleGroup(id, isChecked) {
-            document.getElementById(id).style.display = isChecked ? 'block' : 'none';
-        }
+    <button type="button" class="btn" onclick="executeEvaluation()">Run Rule Engine Calculation</button>
+  </main>
 
-        // --- EVALUATION ENGINES ---
-        function evalModule1(profile) {
-            let hits = [];
-            if (profile.r14) hits.push({ class: "Class III", rationale: "Rule 14: Incorporates medicinal substance" });
-            if (profile.r15) hits.push({ class: "Class IIb", rationale: "Rule 15: Contraception / STI prevention" });
-            if (profile.r16) hits.push({ class: "Class IIa", rationale: "Rule 16: Disinfecting/cleaning medical devices" });
-            if (profile.r17) hits.push({ class: "Class IIa", rationale: "Rule 17: Recording X-ray diagnostic images" });
-            if (profile.r18) hits.push({ class: "Class III", rationale: "Rule 18: Utilizes animal/human tissues" });
-            if (profile.r19) hits.push({ class: "Class III", rationale: "Rule 19: Incorporates nanomaterials (High/Med potential)" });
-            if (profile.r21) hits.push({ class: "Class III", rationale: "Rule 21: Systemically absorbed substance introduced to body" });
-            if (profile.r22) hits.push({ class: "Class III", rationale: "Rule 22: Closed-loop active therapeutic/diagnostic system" });
-            return hits;
-        }
+  <aside class="sidebar">
+    <div class="card">
+      <h2 class="card-title">Regulatory Verdict</h2>
+      <div id="empty_state">
+        <p>Awaiting calculation.</p>
+        <span style="font-size: 0.85rem;">The engine evaluates all rules simultaneously and selects the highest risk class.</span>
+      </div>
 
-        function evalModule2(profile) {
-            let hits = [];
-            if (!profile.is_active) return hits;
+      <div id="result_state" class="hidden">
+        <div id="class_badge" class="result-badge"></div>
+        <p id="class_summary" style="font-size: 0.9rem; font-weight: 500;"></p>
+        
+        <div id="nb_warning" class="nb-alert hidden">
+          <strong>Notified Body Required:</strong>
+          <div id="nb_reason" style="margin-top: 0.25rem;"></div>
+        </div>
 
-            if (profile.r9) hits.push({ class: "Class IIa", rationale: "Rule 9: Active therapeutic energy administration" });
-            if (profile.r10) hits.push({ class: "Class IIa", rationale: "Rule 10: Active diagnostic / monitoring" });
-            if (profile.r12) hits.push({ class: "Class IIa", rationale: "Rule 12: Active administration/removal of liquids" });
+        <div class="audit-trail" id="audit_log"></div>
+      </div>
+    </div>
+  </aside>
+</div>
 
-            if (profile.is_software) {
-                const sw = profile.samd_risk;
-                if (sw === 'death') hits.push({ class: "Class III", rationale: "Rule 11: SaMD - Death or irreversible deterioration risk" });
-                else if (sw === 'serious') hits.push({ class: "Class IIb", rationale: "Rule 11: SaMD - Serious deterioration risk" });
-                else if (sw === 'diagnostic') hits.push({ class: "Class IIa", rationale: "Rule 11: SaMD - Diagnostic/Therapeutic decision support" });
-                else hits.push({ class: "Class I", rationale: "Rule 11: SaMD - General medical software" });
-            } else {
-                if (hits.length === 0) hits.push({ class: "Class I", rationale: "Rule 13: Active device default" });
-            }
-            return hits;
-        }
+<script>
+  // Architectural Configuration
+  const HIERARCHY = {
+    MDR: { "Class I": 1, "Class IIa": 2, "Class IIb": 3, "Class III": 4 },
+    IVDR: { "Class A": 1, "Class B": 2, "Class C": 3, "Class D": 4 }
+  };
 
-        function evalModule3(profile) {
-            let hits = [];
-            if (!profile.is_invasive) return hits;
+  // State Management & UI Rendering
+  function resetState() {
+    document.getElementById("empty_state").classList.remove("hidden");
+    document.getElementById("result_state").classList.add("hidden");
+  }
 
-            const t = profile.inv_type;
-            const d = profile.inv_duration;
-            const highRisk = profile.cns_heart;
+  function toggleFramework() {
+    const isIVD = document.querySelector('input[name="framework"]:checked').value === "ivdr";
+    document.getElementById("mdr-engine").classList.toggle("hidden", isIVD);
+    document.getElementById("ivdr-engine").classList.toggle("hidden", !isIVD);
+    resetState();
+  }
 
-            if (t === 'orifice') { 
-                // Rule 5
-                if (d === 'transient') hits.push({ class: "Class I", rationale: "Rule 5: Body orifice, transient use (< 60m)" });
-                else if (d === 'short') hits.push({ class: "Class IIa", rationale: "Rule 5: Body orifice, short-term use (1hr to 30 days)" });
-                else hits.push({ class: "Class IIb", rationale: "Rule 5: Body orifice, long-term use (> 30 days)" });
-            } else { 
-                // Surgically invasive
-                if (d === 'transient') {
-                    hits.push({ class: highRisk ? "Class III" : "Class IIa", rationale: "Rule 6: Surgically invasive, transient" });
-                } else if (d === 'short') {
-                    hits.push({ class: highRisk ? "Class III" : "Class IIa", rationale: "Rule 7: Surgically invasive, short-term" });
-                } else {
-                    hits.push({ class: highRisk ? "Class III" : "Class IIb", rationale: "Rule 8: Surgically invasive/implantable, long-term" });
-                }
-            }
-            return hits;
-        }
+  function renderContextualFields() {
+    const inv = document.getElementById("mdr_invasiveness").value;
+    document.getElementById("ctx_non_invasive").classList.toggle("hidden", inv !== "non_invasive");
+    document.getElementById("ctx_orifice").classList.toggle("hidden", inv !== "orifice");
+    document.getElementById("ctx_surgical").classList.toggle("hidden", inv !== "surgically" && inv !== "implantable");
+    
+    document.getElementById("ctx_active").classList.toggle("hidden", !document.getElementById("mdr_is_active").checked);
+    document.getElementById("ctx_nano").classList.toggle("hidden", !document.getElementById("mdr_r19_nano").checked);
+    document.getElementById("ctx_substance").classList.toggle("hidden", !document.getElementById("mdr_r21_substance").checked);
+    document.getElementById("ctx_ivd_exempt").classList.toggle("hidden", !document.getElementById("ivdr_r4_selftest").checked);
+    
+    resetState();
+  }
 
-        function evalModule4(profile) {
-            let hits = [];
-            if (profile.r2) hits.push({ class: "Class IIa", rationale: "Rule 2: Channeling/storing blood/liquids" });
-            if (profile.r3) hits.push({ class: "Class IIb", rationale: "Rule 3: Modifying biological/chemical composition" });
-            if (profile.r4) hits.push({ class: "Class IIa", rationale: "Rule 4: Injured skin/mucous contact" });
-            
-            if (!profile.is_active && !profile.is_invasive && hits.length === 0) {
-                hits.push({ class: "Class I", rationale: "Rule 1: Non-invasive default" });
-            }
-            return hits;
-        }
+  // Bind clear on input
+  document.querySelectorAll('input, select').forEach(el => {
+    el.addEventListener('change', (e) => {
+      if(e.target.name !== 'framework') resetState();
+    });
+  });
 
-        // --- MAIN EVALUATION LOGIC ---
-        function evaluateDevice() {
-            const profile = {
-                r14: document.getElementById('r14').checked,
-                r15: document.getElementById('r15').checked,
-                r16: document.getElementById('r16').checked,
-                r17: document.getElementById('r17').checked,
-                r18: document.getElementById('r18').checked,
-                r19: document.getElementById('r19').checked,
-                r21: document.getElementById('r21').checked,
-                r22: document.getElementById('r22').checked,
-                
-                is_active: document.getElementById('is_active').checked,
-                r9: document.getElementById('r9').checked,
-                r10: document.getElementById('r10').checked,
-                r12: document.getElementById('r12').checked,
-                is_software: document.getElementById('is_software').checked,
-                samd_risk: document.querySelector('input[name="samd_risk"]:checked')?.value,
-                
-                is_invasive: document.getElementById('is_invasive').checked,
-                inv_type: document.querySelector('input[name="inv_type"]:checked')?.value,
-                inv_duration: document.querySelector('input[name="inv_duration"]:checked')?.value,
-                cns_heart: document.getElementById('cns_heart').checked,
+  // Core Evaluation Logic
+  function executeEvaluation() {
+    const isIVD = document.querySelector('input[name="framework"]:checked').value === "ivdr";
+    const auditLog = [];
 
-                r2: document.getElementById('r2').checked,
-                r3: document.getElementById('r3').checked,
-                r4: document.getElementById('r4').checked
-            };
+    if (isIVD) evaluateIVD(auditLog);
+    else evaluateMDR(auditLog);
 
-            let triggeredRules = [
-                ...evalModule1(profile),
-                ...evalModule2(profile),
-                ...evalModule3(profile),
-                ...evalModule4(profile)
-            ];
+    commitResults(isIVD, auditLog);
+  }
 
-            if (triggeredRules.length === 0) {
-                triggeredRules.push({ class: "Class I", rationale: "Rule 1: Default classification (No specific rules triggered)" });
-            }
+  // --- MDR Engine Matrix ---
+  function evaluateMDR(log) {
+    const dur = document.getElementById("mdr_duration").value;
+    const inv = document.getElementById("mdr_invasiveness").value;
+    
+    // Null-safe helper function for checkbox evaluation
+    const isState = (id) => {
+      const el = document.getElementById(id);
+      return el ? el.checked : false;
+    };
 
-            // Highest Risk Wins Principle
-            triggeredRules.sort((a, b) => riskWeights[b.class] - riskWeights[a.class]);
-            
-            displayResults(triggeredRules);
-        }
+    // Rule 1: Fallback Non-Invasive
+    if (inv === "non_invasive") {
+      log.push({ rule: "Rule 1", class: "Class I", desc: "Devices that do not touch the patient or contact only intact skin." });
+      
+      // Rule 2
+      if (isState("mdr_r2_blood")) log.push({ rule: "Rule 2", class: "Class IIb", desc: "Blood bags." });
+      else if (isState("mdr_r2_active")) log.push({ rule: "Rule 2", class: "Class IIa", desc: "Channelling/storing for eventual administration." });
+      
+      // Rule 3
+      if (isState("mdr_r3_ivf")) log.push({ rule: "Rule 3", class: "Class III", desc: "In vitro direct contact with human cells/embryos." });
+      else if (isState("mdr_r3_mod")) log.push({ rule: "Rule 3", class: "Class IIb", desc: "Modifying biological/chemical composition." });
+      
+      // Rule 4
+      if (isState("mdr_r4_secondary")) log.push({ rule: "Rule 4", class: "Class IIb", desc: "Intended for wounds breaching dermis healing by secondary intent." });
+      else if (isState("mdr_r4_microenv")) log.push({ rule: "Rule 4", class: "Class IIa", desc: "Manage micro-environment of injured skin/mucosa." });
+      else if (isState("mdr_r4_barrier")) log.push({ rule: "Rule 4", class: "Class I", desc: "Mechanical barrier/compression on injured skin." });
+    }
 
-        function displayResults(triggeredRules) {
-            const container = document.getElementById('result-container');
-            const finalClassDiv = document.getElementById('final-class');
-            const logUl = document.getElementById('rule-log');
-            
-            container.style.display = 'block';
-            logUl.innerHTML = '';
+    // Rule 5: Orifice
+    if (inv === "orifice") {
+      const activeConn = isState("mdr_r5_active");
+      const limitedCavity = isState("mdr_r5_cavity");
+      const absorbed = isState("mdr_r5_absorbed");
 
-            const strictest = triggeredRules[0];
-            finalClassDiv.innerHTML = `Classification: <span class="class-badge">${strictest.class}</span><br><small>Evaluated strictly under Annex VIII, Chapter II, 3.5</small>`;
+      if (dur === "transient") {
+        log.push({ rule: "Rule 5", class: activeConn ? "Class IIa" : "Class I", desc: "Transient use in body orifice." });
+      } else if (dur === "short_term") {
+        log.push({ rule: "Rule 5", class: (limitedCavity && !activeConn) ? "Class I" : "Class IIa", desc: "Short-term use in body orifice." });
+      } else if (dur === "long_term") {
+        log.push({ rule: "Rule 5", class: (limitedCavity && !absorbed && !activeConn) ? "Class IIa" : "Class IIb", desc: "Long-term use in body orifice." });
+      }
+    }
 
-            triggeredRules.forEach((rule, index) => {
-                let li = document.createElement('li');
-                const isApplied = index === 0;
-                li.innerHTML = `<strong>${rule.class}</strong> - ${rule.rationale} 
-                    <span class="${isApplied ? 'applied' : 'overridden'}">
-                        ${isApplied ? '(Applied)' : '(Overridden)'}
-                    </span>`;
-                logUl.appendChild(li);
-            });
-            
-            container.scrollIntoView({ behavior: 'smooth' });
-        }
-    </script>
+    // Rules 6, 7: Surgically Invasive
+    if (inv === "surgically") {
+      const cns = isState("mdr_surg_cns");
+      const bio = isState("mdr_surg_bio");
+      const admin = isState("mdr_surg_admin");
+      const ionize = isState("mdr_surg_ionizing");
+      const chem = isState("mdr_surg_chem");
+      const teeth = isState("mdr_surg_teeth");
+
+      if (dur === "transient") {
+        if (cns) log.push({ rule: "Rule 6", class: "Class III", desc: "Direct contact with heart/CNS/circulatory system." });
+        else if (bio || admin || ionize) log.push({ rule: "Rule 6", class: "Class IIb", desc: "Biological effect, hazardous admin, or ionizing radiation." });
+        else if (isState("mdr_r6_reusable")) log.push({ rule: "Rule 6", class: "Class I", desc: "Reusable surgical instrument." });
+        else log.push({ rule: "Rule 6", class: "Class IIa", desc: "Transient surgically invasive device." });
+      } else if (dur === "short_term") {
+        if (cns || bio) log.push({ rule: "Rule 7", class: "Class III", desc: "Heart/CNS contact or biological effect." });
+        else if (ionize || admin || (chem && !teeth)) log.push({ rule: "Rule 7", class: "Class IIb", desc: "Ionizing radiation, admin medicines, or chemical change." });
+        else log.push({ rule: "Rule 7", class: "Class IIa", desc: "Short-term surgically invasive device." });
+      }
+    }
+
+    // Rule 8: Implantable / Long-Term Surgically Invasive
+    if (inv === "implantable" || (inv === "surgically" && dur === "long_term")) {
+      const cns = isState("mdr_surg_cns");
+      const bio = isState("mdr_surg_bio");
+      const chem = isState("mdr_surg_chem");
+      const teeth = isState("mdr_surg_teeth");
+      const special = isState("mdr_r8_special");
+      const exempt = isState("mdr_r8_special_exempt");
+      const aimd = isState("mdr_r8_aimd");
+
+      if (cns || bio || (chem && !teeth) || aimd || isState("mdr_surg_admin")) {
+        log.push({ rule: "Rule 8", class: "Class III", desc: "Critical contact, biological/chemical effect, admin medicines, or AIMD accessory." });
+      } else if (special && !exempt) {
+        log.push({ rule: "Rule 8", class: "Class III", desc: "Breast implant, mesh, joint replacement, or spinal disc." });
+      } else if (teeth) {
+        log.push({ rule: "Rule 8", class: "Class IIa", desc: "Intended to be placed in teeth." });
+      } else {
+        log.push({ rule: "Rule 8", class: "Class IIb", desc: "Long-term surgically invasive and implantable devices." });
+      }
+    }
+
+    // Rules 9-13, 22: Active
+    if (isState("mdr_is_active")) {
+      log.push({ rule: "Rule 13", class: "Class I", desc: "All other active devices." });
+
+      if (isState("mdr_r22_loop")) log.push({ rule: "Rule 22", class: "Class III", desc: "Active therapeutic with integrated diagnostic determining management." });
+      
+      if (isState("mdr_r9_hazard")) log.push({ rule: "Rule 9", class: "Class IIb", desc: "Administers energy in a potentially hazardous way." });
+      else if (isState("mdr_r9_exchange")) log.push({ rule: "Rule 9", class: "Class IIa", desc: "Administers or exchanges energy." });
+
+      if (isState("mdr_r10_vital") || isState("mdr_r10_ionizing")) log.push({ rule: "Rule 10", class: "Class IIb", desc: "Monitors vital parameters with immediate danger or emits ionizing radiation." });
+      else if (isState("mdr_r10_diag")) log.push({ rule: "Rule 10", class: "Class IIa", desc: "Active diagnosis and monitoring." });
+      else if (isState("mdr_r10_light")) log.push({ rule: "Rule 10", class: "Class I", desc: "Intended to illuminate body in visible spectrum." });
+
+      if (isState("mdr_r11_death")) log.push({ rule: "Rule 11", class: "Class III", desc: "SaMD decisions may cause death/irreversible deterioration." });
+      else if (isState("mdr_r11_serious")) log.push({ rule: "Rule 11", class: "Class IIb", desc: "SaMD decisions may cause serious deterioration/surgery." });
+      else if (isState("mdr_r11_diag")) log.push({ rule: "Rule 11", class: "Class IIa", desc: "SaMD providing info for diagnosis/therapy." });
+
+      if (isState("mdr_r12_hazard")) log.push({ rule: "Rule 12", class: "Class IIb", desc: "Potentially hazardous administration/removal of substances." });
+      else if (isState("mdr_r12_admin")) log.push({ rule: "Rule 12", class: "Class IIa", desc: "Active administration/removal of substances." });
+    }
+
+    // Rules 14-21: Special
+    if (isState("mdr_r14_med")) log.push({ rule: "Rule 14", class: "Class III", desc: "Incorporates integral medicinal substance." });
+    
+    if (isState("mdr_r15_contra")) {
+      if (inv === "implantable" || dur === "long_term") log.push({ rule: "Rule 15", class: "Class III", desc: "Long-term/implantable contraceptive or STD prevention." });
+      else log.push({ rule: "Rule 15", class: "Class IIb", desc: "Contraception or STD prevention." });
+    }
+
+    if (isState("mdr_r16_lenses")) log.push({ rule: "Rule 16", class: "Class IIb", desc: "Disinfects contact lenses or end-point processing for invasive devices." });
+    else if (isState("mdr_r16_disinfect")) log.push({ rule: "Rule 16", class: "Class IIa", desc: "Disinfecting/sterilizing medical devices." });
+
+    if (isState("mdr_r17_xray")) log.push({ rule: "Rule 17", class: "Class IIa", desc: "Records X-ray diagnostic images." });
+
+    if (isState("mdr_r18_tissue")) {
+      if (isState("mdr_r18_intact")) log.push({ rule: "Rule 18", class: "Class I", desc: "Animal derivatives contacting intact skin only." });
+      else log.push({ rule: "Rule 18", class: "Class III", desc: "Utilizes non-viable human/animal tissues or derivatives." });
+    }
+
+    if (isState("mdr_r19_nano")) {
+      const exposure = document.getElementById("mdr_nano_exposure").value;
+      if (exposure === "high") log.push({ rule: "Rule 19", class: "Class III", desc: "High or medium potential for internal nanomaterial exposure." });
+      else if (exposure === "low") log.push({ rule: "Rule 19", class: "Class IIb", desc: "Low potential for internal nanomaterial exposure." });
+      else log.push({ rule: "Rule 19", class: "Class IIa", desc: "Negligible potential for internal nanomaterial exposure." });
+    }
+
+    if (isState("mdr_r20_inhal")) {
+      if (isState("mdr_r20_life")) log.push({ rule: "Rule 20", class: "Class IIb", desc: "Inhalation with essential impact on efficacy or treats life-threatening condition." });
+      else log.push({ rule: "Rule 20", class: "Class IIa", desc: "Administer medicinal products by inhalation." });
+    }
+
+    if (isState("mdr_r21_substance")) {
+      const site = document.getElementById("mdr_substance_site").value;
+      if (site === "systemic") log.push({ rule: "Rule 21", class: "Class III", desc: "Substances systemically absorbed or achieve purpose in stomach/lower GI." });
+      else if (site === "cavity") log.push({ rule: "Rule 21", class: "Class IIa", desc: "Substances applied to skin or nasal/oral cavity to pharynx." });
+      else log.push({ rule: "Rule 21", class: "Class IIb", desc: "Substances absorbed by or locally dispersed in the body." });
+    }
+  }
+
+  // --- IVDR Engine Matrix ---
+  function evaluateIVD(log) {
+    const target = document.getElementById("ivdr_target").value;
+    const isSelfTest = document.getElementById("ivdr_r4_selftest").checked;
+    const isExempt = document.getElementById("ivdr_r4_exempt").checked;
+
+    if (target === "r1_transfusion") log.push({ rule: "Rule 1", class: "Class D", desc: "Life-threatening transmissible agent / transfusion screening." });
+    else if (target === "r2_bloodgroup") log.push({ rule: "Rule 2", class: "Class D", desc: "Critical blood grouping (ABO, Rh, Kell, Kidd, Duffy)." });
+    else if (target === "r3_highrisk") log.push({ rule: "Rule 3", class: "Class C", desc: "Infectious disease, cancer staging, companion diagnostic." });
+    else if (target === "r5_labware") log.push({ rule: "Rule 5", class: "Class A", desc: "General lab ware / buffer." });
+    else if (target === "r6_instrument") log.push({ rule: "Rule 6", class: "Class B", desc: "IVD instruments or specimen receptacles." });
+    else if (target === "r7_control") log.push({ rule: "Rule 7", class: "Class B", desc: "Controls without assigned values." });
+    else log.push({ rule: "Default", class: "Class B", desc: "General IVD device." });
+
+    if (isSelfTest) {
+      if (target === "r1_transfusion" || target === "r2_bloodgroup") log.push({ rule: "Rule 4", class: "Class D", desc: "Self-test for Class D agents." });
+      else if (isExempt) log.push({ rule: "Rule 4", class: "Class B", desc: "Exempt self-test (pregnancy, fertility, cholesterol, glucose, urine)." });
+      else log.push({ rule: "Rule 4", class: "Class C", desc: "Standard self-testing device." });
+    }
+  }
+
+  // --- Resolution & Output ---
+  function commitResults(isIVD, audit) {
+    document.getElementById("empty_state").classList.add("hidden");
+    document.getElementById("result_state").classList.remove("hidden");
+
+    const weights = isIVD ? HIERARCHY.IVDR : HIERARCHY.MDR;
+    let maxWeight = 0;
+    let winner = { rule: "Rule 1", class: isIVD ? "Class A" : "Class I", desc: "Default lowest classification tier applies." };
+
+    audit.forEach(item => {
+      const w = weights[item.class] || 0;
+      if (w > maxWeight) { maxWeight = w; winner = item; }
+    });
+
+    let finalClass = winner.class;
+    let nbRequired = finalClass !== "Class I" && finalClass !== "Class A";
+    let subFlags = [];
+
+    // Evaluate Class I subdivision edge cases (Ir, Is, Im) which trigger Notified Body
+    if (!isIVD && finalClass === "Class I") {
+      if (document.getElementById("mdr_invasiveness").value === "surgically" && document.getElementById("mdr_r6_reusable").checked) {
+        subFlags.push("Ir"); nbRequired = true;
+      }
+      if (subFlags.length > 0) finalClass = `Class I (${subFlags.join(", ")})`;
+    }
+
+    const badge = document.getElementById("class_badge");
+    badge.textContent = finalClass;
+    badge.className = "result-badge class-" + winner.class.split(" ")[1].replace("(", "").replace(")", "");
+    
+    document.getElementById("class_summary").textContent = `Determining Matrix: ${winner.rule} — ${winner.desc}`;
+
+    const nbAlert = document.getElementById("nb_warning");
+    if (nbRequired) {
+      nbAlert.classList.remove("hidden");
+      document.getElementById("nb_reason").textContent = subFlags.length > 0 
+        ? `Notified Body intervention is explicitly mandated for ${subFlags.join(", ")} characteristics while maintaining Class I status.`
+        : `Class ${winner.class} obligates third-party Notified Body conformity assessment per regulatory structure.`;
+    } else {
+      nbAlert.classList.add("hidden");
+    }
+
+    const logContainer = document.getElementById("audit_log");
+    logContainer.innerHTML = "";
+    if(audit.length === 0) audit.push(winner);
+
+    audit.forEach(item => {
+      const isWinner = item.rule === winner.rule && item.class === winner.class;
+      const div = document.createElement("div");
+      div.className = `audit-item ${isWinner ? "winner" : ""}`;
+      div.innerHTML = `
+        <div class="audit-rule-title">
+          <span>${item.rule}</span>
+          <span style="color: ${isWinner ? 'var(--accent)' : 'inherit'}">${item.class}</span>
+        </div>
+        <div style="color: var(--text-muted);">${item.desc}</div>
+      `;
+      logContainer.appendChild(div);
+    });
+  }
+</script>
 </body>
 </html>
